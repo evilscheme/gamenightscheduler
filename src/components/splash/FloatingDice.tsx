@@ -57,7 +57,10 @@ const DICE_MOBILE = generateDice(DICE_COUNT_MOBILE, 9);
 
 function DiceField({ dice, className }: { dice: GeneratedDie[]; className?: string }) {
   return (
-    <div className={`absolute inset-0 overflow-hidden pointer-events-none ${className ?? ''}`}>
+    <div
+      aria-hidden="true"
+      className={`absolute inset-0 overflow-hidden pointer-events-none ${className ?? ''}`}
+    >
       {dice.map((die, i) => {
         const Icon = DICE_ICONS[die.face];
         return (

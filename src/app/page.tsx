@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { chooseHomeView, type HomeView } from '@/lib/homeView';
 import { SplashPage } from '@/components/splash/SplashPage';
@@ -7,6 +8,10 @@ import { HomeApp } from '@/components/home/HomeApp';
 // always dynamically rendered. Declaring it explicitly also prevents Next.js's
 // build-time prerender attempt from tripping the page's getClaims try/catch.
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 export default async function Home() {
   // Fail safe toward the authenticated path: if reading the session throws

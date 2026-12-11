@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { Providers, Navbar, ScrollToTopButton, StatusBanner } from '@/components/layout';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { getSiteUrl } from '@/lib/url';
 import './globals.css';
 
 const geistSans = Geist({
@@ -24,11 +25,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: {
     template: '%s | Can We Play?',
-    default: 'Can We Play? - Game Night Scheduler',
+    default: 'Can We Play? - Free Game Night Scheduler for TTRPG Groups',
   },
   description:
     'Schedule your tabletop game nights with ease. Players mark availability, get smart date suggestions, and export confirmed sessions to your calendar.',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  metadataBase: new URL(getSiteUrl()),
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     title: 'Can We Play?',
   },
   openGraph: {
-    title: 'Can We Play?',
+    title: 'Can We Play? - Free Game Night Scheduler for TTRPG Groups',
     description:
       'Schedule your tabletop game nights with ease. Players mark availability, get smart date suggestions, and export confirmed sessions to your calendar.',
     siteName: 'Can We Play?',
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Can We Play?',
+    title: 'Can We Play? - Free Game Night Scheduler for TTRPG Groups',
     description:
       'Schedule your tabletop game nights with ease. Players mark availability, get smart date suggestions, and export confirmed sessions to your calendar.',
   },

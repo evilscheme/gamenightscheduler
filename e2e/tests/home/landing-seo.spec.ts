@@ -34,6 +34,20 @@ test.describe('Landing page SEO', () => {
     expect(html).toContain('TTRPG');
     expect(html).toContain('board game');
 
+    // Search basics: a canonical URL for the home page, a share title that says
+    // what the app is, and schema.org data describing a free web app.
+    expect(html).toMatch(/<link rel="canonical" href="https?:\/\/[^"]+"/);
+    expect(html).toContain('Free Game Night Scheduler for TTRPG Groups');
+    expect(html).toContain('application/ld+json');
+    expect(html).toContain('"@type":"WebApplication"');
+
+    // Hero heading carries the search keywords, server-rendered.
+    expect(html).toContain('Game night scheduler for TTRPG and board game groups');
+
+    // No absolute URL in the page should have a doubled slash after the host
+    // (a trailing slash on NEXT_PUBLIC_APP_URL used to produce https://host//path).
+    expect(html).not.toMatch(/https?:\/\/[^/"\s]+\/\/[a-z]/i);
+
     // Decorative dice are client-only (rendered after mount), so they must NOT
     // appear in the server response. `lucide-dice` is the rendered-SVG marker
     // (e.g. class "lucide lucide-dice-1") and is absent from globals.css, so it
@@ -48,6 +62,22 @@ test.describe('Landing page SEO', () => {
     // to the server render. The precise dice guard is `not.toContain('lucide-dice')`
     // above.
     expect(bytes).toBeLessThan(150_000);
+  });
+
+  test('sitemap and robots.txt use single-slash URLs', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain('/help</loc>');
+    expect(sitemap).not.toMatch(/<loc>https?:\/\/[^/<]+\/\//);
+
+    const robots = await (await request.get('/robots.txt')).text();
+    expect(robots).toMatch(/Sitemap: https?:\/\/[^/\s]+\/sitemap\.xml/);
+  });
+
+  test('shows a product image in the hero', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: /colored by who can play/i })).toBeVisible({
+      timeout: TEST_TIMEOUTS.LONG,
+    });
   });
 
   test('renders the decorative dice in the browser after hydration', async ({ page }) => {

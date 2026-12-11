@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit",
     "db:wipe": "tsx scripts/wipe-database.ts",
     "db:seed-showcase": "tsx scripts/seed-showcase.ts",
+    "demo:stills": "tsx scripts/capture-demo-stills.ts",
+    "demo:render": "./scripts/render-demo-video.sh",
     "db:delete-user": "env-cmd -f .env.local tsx scripts/delete-user.ts",
     "db:backfill-stats": "TZ=UTC env-cmd -f .env.local tsx scripts/backfill-platform-stats.ts",
     "db:backfill-stats:local": "TZ=UTC env-cmd -f .env.local.supabase tsx scripts/backfill-platform-stats.ts",

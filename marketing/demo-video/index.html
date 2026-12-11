@@ -1,0 +1,402 @@
+<!doctype html>
+<!--
+  Landing-page demo video for Can We Play? (HyperFrames composition).
+
+  The screens are real stills of the app, captured by `npm run demo:stills` into
+  assets/stills/ together with manifest.js, which records where each button, cell
+  and row sits on screen. This file only adds motion on top: it reveals pieces of
+  each "after" still over its "before" still at those measured spots, so a UI
+  change needs a re-capture, not an edit here.
+
+  Preview:  npx hyperframes preview   (from this folder)
+  Render:   npm run demo:render       (from the repo root)
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=800" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/stills/manifest.js"></script>
+    <style>
+      :root {
+        /* "ocean", the app's default theme */
+        --ground: #f0f9ff;
+        --ground-deep: #e0f2fe;
+        --ink: #0c4a6e;
+        --primary: #0ea5e9;
+        --font-display: "Inter", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--ground) 0%, var(--ground-deep) 100%);
+        font-family: var(--font-display);
+      }
+      #root {
+        position: relative;
+        width: 1280px;
+        height: 800px;
+      }
+      /* The app screen, scaled down to leave a caption band underneath. */
+      #frame {
+        position: absolute;
+        left: 90px;
+        top: 24px;
+        width: 1280px;
+        height: 800px;
+        transform: scale(0.86);
+        transform-origin: 0 0;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow:
+          0 30px 60px -20px rgba(12, 74, 110, 0.35),
+          0 0 0 1px rgba(12, 74, 110, 0.1);
+        background: #fff;
+      }
+      #camera {
+        position: absolute;
+        inset: 0;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+      }
+      .scene > img {
+        position: absolute;
+        inset: 0;
+        width: 1280px;
+        height: 800px;
+      }
+      /* A cut-out of an "after" still, placed over the "before" still. */
+      .piece {
+        position: absolute;
+        background-repeat: no-repeat;
+        background-size: 1280px 800px;
+        opacity: 0;
+      }
+      .ring {
+        position: absolute;
+        border: 3px solid var(--primary);
+        border-radius: 12px;
+        box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.18);
+        opacity: 0;
+      }
+      #cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 30px;
+        height: 30px;
+        opacity: 0;
+        z-index: 50;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+      }
+      #tap {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        border-radius: 50%;
+        background: rgba(14, 165, 233, 0.35);
+        opacity: 0;
+        z-index: 49;
+      }
+      .caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 724px;
+        text-align: center;
+        color: var(--ink);
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .caption span {
+        display: inline-block;
+      }
+      #end {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, var(--ground) 0%, var(--ground-deep) 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        color: var(--ink);
+        z-index: 60;
+      }
+      #end img {
+        width: 132px;
+        height: 132px;
+      }
+      #end h1 {
+        font-size: 72px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+      }
+      #end p {
+        font-size: 32px;
+        font-weight: 700;
+      }
+      #end .url {
+        font-size: 24px;
+        font-weight: 400;
+        color: var(--primary);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="26"
+      data-width="1280"
+      data-height="800"
+    >
+      <div id="frame">
+        <div id="camera">
+          <!-- 1. Set up a game -->
+          <div id="s1" class="scene clip" data-start="0" data-duration="4.3" data-track-index="0">
+            <img src="assets/stills/01-create-before.png" alt="" />
+          </div>
+          <!-- 2. Share the invite link -->
+          <div id="s2" class="scene clip" data-start="4" data-duration="3.3" data-track-index="1">
+            <img src="assets/stills/02-overview-before.png" alt="" />
+          </div>
+          <!-- 3. Everyone marks their nights -->
+          <div id="s3" class="scene clip" data-start="7" data-duration="6.3" data-track-index="0">
+            <img src="assets/stills/03-availability-before.png" alt="" />
+          </div>
+          <!-- 4. The best nights, ranked -->
+          <div id="s4" class="scene clip" data-start="13" data-duration="4.8" data-track-index="1">
+            <img src="assets/stills/04-schedule.png" alt="" />
+          </div>
+          <!-- 5. Confirm, and the star lands on the calendar -->
+          <div id="s5" class="scene clip" data-start="17.5" data-duration="5.8" data-track-index="0">
+            <img src="assets/stills/05-calendar-before.png" alt="" />
+            <img id="s5-dialog" src="assets/stills/05-dialog.png" alt="" />
+          </div>
+          <div id="tap"></div>
+          <svg id="cursor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 2 L4 19 L8.5 14.8 L11.4 21.5 L14.2 20.3 L11.3 13.7 L17.5 13.7 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+
+      <div data-track-kind="captions">
+        <div id="c1" class="caption clip" data-start="0.2" data-duration="3.9" data-track-index="2"><span>Set up your game once</span></div>
+        <div id="c2" class="caption clip" data-start="4.2" data-duration="2.9" data-track-index="2"><span>Share one invite link</span></div>
+        <div id="c3" class="caption clip" data-start="7.2" data-duration="5.9" data-track-index="2"><span>Everyone marks the nights they can play</span></div>
+        <div id="c4" class="caption clip" data-start="13.2" data-duration="4.4" data-track-index="2"><span>The best nights rise to the top</span></div>
+        <div id="c5" class="caption clip" data-start="17.7" data-duration="5.4" data-track-index="2"><span>Confirm it. It's on everyone's calendar.</span></div>
+      </div>
+
+      <div id="end" class="clip" data-start="23" data-duration="3" data-track-index="3">
+        <img src="assets/stills/logo.png" alt="" />
+        <h1>Can We Play?</h1>
+        <p>Free for your group</p>
+        <div class="url">canweplay.games</div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const S = window.STILLS;
+        const tl = gsap.timeline({ paused: true });
+        const camera = document.getElementById("camera");
+        const cursor = document.getElementById("cursor");
+        const tap = document.getElementById("tap");
+
+        const shot = (name) => S.shots[name];
+        const center = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+
+        // A cut-out of `still` covering `rect` (plus `pad` px), added to `scene`.
+        function piece(scene, still, rect, pad = 3) {
+          const el = document.createElement("div");
+          el.className = "piece";
+          const x = rect.x - pad, y = rect.y - pad;
+          Object.assign(el.style, {
+            left: x + "px",
+            top: y + "px",
+            width: rect.w + pad * 2 + "px",
+            height: rect.h + pad * 2 + "px",
+            backgroundImage: `url(assets/stills/${shot(still).file})`,
+            backgroundPosition: `${-x}px ${-y}px`,
+          });
+          document.getElementById(scene).appendChild(el);
+          return el;
+        }
+        function ring(scene, rect, pad = 6) {
+          const el = document.createElement("div");
+          el.className = "ring";
+          Object.assign(el.style, {
+            left: rect.x - pad + "px",
+            top: rect.y - pad + "px",
+            width: rect.w + pad * 2 + "px",
+            height: rect.h + pad * 2 + "px",
+          });
+          document.getElementById(scene).appendChild(el);
+          return el;
+        }
+        // Cursor and camera positions are tracked here so every tween is a fromTo:
+        // the render seeks frames directly, so no tween may depend on an earlier one.
+        let cur = { x: 760, y: 560 };
+        let cam = { scale: 1, origin: "640px 400px" };
+        // Cursor glides to the middle of `rect` and arrives at `at`.
+        function moveTo(rect, at, dur = 0.45) {
+          const c = center(rect);
+          const to = { x: c.x - 4, y: c.y - 2 };
+          tl.fromTo(cursor, { x: cur.x, y: cur.y }, { x: to.x, y: to.y, duration: dur, ease: "power2.inOut", immediateRender: false }, at - dur);
+          cur = to;
+        }
+        function click(rect, at) {
+          const c = center(rect);
+          tl.set(tap, { x: c.x, y: c.y }, at);
+          tl.fromTo(tap, { opacity: 0.9, scale: 0.3 }, { opacity: 0, scale: 1.4, duration: 0.35, ease: "power2.out", immediateRender: false }, at);
+          tl.fromTo(cursor, { scale: 1 }, { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, at);
+        }
+        function pop(el, at) {
+          tl.fromTo(el, { opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1, duration: 0.22, ease: "back.out(2.5)" }, at);
+        }
+        function fadeInScene(id, at) {
+          tl.fromTo("#" + id, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, at);
+        }
+        // Push the camera in toward `rect` (or back out to 1 when rect is omitted).
+        function zoom(rect, scale, at, dur) {
+          const origin = rect ? `${center(rect).x}px ${center(rect).y}px` : cam.origin;
+          if (cam.scale === 1) tl.set(camera, { transformOrigin: origin }, at);
+          tl.fromTo(camera, { scale: cam.scale }, { scale, duration: dur, ease: "power2.inOut", immediateRender: false }, at);
+          cam = { scale, origin };
+        }
+        function union(rects) {
+          const x = Math.min(...rects.map((r) => r.x)), y = Math.min(...rects.map((r) => r.y));
+          const r2 = Math.max(...rects.map((r) => r.x + r.w)), b = Math.max(...rects.map((r) => r.y + r.h));
+          return { x, y, w: r2 - x, h: b - y };
+        }
+
+        gsap.set(cursor, { x: cur.x, y: cur.y, opacity: 0 });
+        tl.set(camera, { scale: 1, transformOrigin: "640px 400px" }, 0);
+        tl.set(cursor, { x: cur.x, y: cur.y, opacity: 0 }, 0);
+        tl.set(tap, { opacity: 0 }, 0);
+
+        // 1. Create New Game: type the name, pick the play days.
+        {
+          const r = shot("01-create-before").rects;
+          const name = piece("s1", "01-create-after", r.name, 1);
+          tl.fromTo(name, { opacity: 1, clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.0, ease: "steps(15)" }, 0.9);
+          tl.fromTo(cursor, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, 0.2);
+          moveTo(r.name, 0.7);
+          click(r.name, 0.75);
+          ["dayThursday", "dayFriday", "daySaturday", "daySunday"].forEach((k, i) => {
+            const at = 2.2 + i * 0.4;
+            moveTo(r[k], at, i === 0 ? 0.4 : 0.25);
+            click(r[k], at);
+            pop(piece("s1", "01-create-after", r[k]), at + 0.03);
+          });
+          zoom(union([r.name, r.dayThursday, r.daySunday]), 1.05, 0.3, 2.0);
+          zoom(null, 1, 3.5, 0.5);
+        }
+
+        // 2. Overview: copy the invite link.
+        {
+          const r = shot("02-overview-after").rects;
+          fadeInScene("s2", 4.0);
+          moveTo(r.copyInvite, 5.0, 0.6);
+          click(r.copyInvite, 5.1);
+          const toast = piece("s2", "02-overview-after", r.toast, 4);
+          tl.fromTo(toast, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 5.3);
+        }
+
+        // 3. Availability: the GM marks the open nights (the last one as "maybe").
+        {
+          const before = shot("03-availability-before").rects;
+          const dates = S.markedDates;
+          fadeInScene("s3", 7.0);
+          zoom(union(dates.map((d) => before[d])), 1.1, 7.4, 0.9);
+          dates.forEach((d, i) => {
+            const at = 8.6 + i * 0.75;
+            moveTo(before[d], at, i === 0 ? 0.5 : 0.35);
+            const clicks = d === S.maybeDate ? 3 : 1;
+            for (let k = 0; k < clicks; k++) click(before[d], at + k * 0.18);
+            pop(piece("s3", "03-availability-after", before[d], 2), at + (clicks - 1) * 0.18 + 0.03);
+          });
+          zoom(null, 1, 12.4, 0.6);
+        }
+
+        // 4. Schedule: the full-house night ranks first.
+        {
+          const r = shot("04-schedule").rects;
+          fadeInScene("s4", 13.0);
+          const rows = Object.keys(r).filter((k) => /^row\d+$/.test(k));
+          rows.forEach((k, i) => {
+            const p = piece("s4", "04-schedule", r[k], 2);
+            tl.fromTo(p, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 13.4 + i * 0.12);
+          });
+          // Rows rise in over a plain panel so they read as arriving.
+          const cover = document.createElement("div");
+          const all = union(rows.map((k) => r[k]));
+          Object.assign(cover.style, {
+            position: "absolute",
+            left: all.x - 4 + "px",
+            top: all.y - 4 + "px",
+            width: all.w + 8 + "px",
+            height: all.h + 8 + "px",
+            background: "var(--ground)",
+          });
+          document.getElementById("s4").insertBefore(cover, document.querySelector("#s4 .piece"));
+          const top = ring("s4", r.top);
+          tl.fromTo(top, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, 14.6);
+          zoom(r.top, 1.06, 14.6, 1.6);
+          moveTo(r.scheduleButton, 16.6, 0.7);
+          click(r.scheduleButton, 16.7);
+          zoom(null, 1, 16.9, 0.55);
+        }
+
+        // 5. Confirm the session; the star lands on the calendar.
+        {
+          const d = shot("05-dialog").rects;
+          const c = shot("05-calendar-after").rects;
+          fadeInScene("s5", 17.5);
+          moveTo(d.submit, 19.0, 0.8);
+          click(d.submit, 19.2);
+          tl.fromTo("#s5-dialog", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power1.in" }, 19.4);
+          tl.fromTo(cursor, { opacity: 1 }, { opacity: 0, duration: 0.2, immediateRender: false }, 19.5);
+          const star = piece("s5", "05-calendar-after", c.heroCell, 2);
+          tl.fromTo(star, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(3)" }, 20.0);
+          const toast = piece("s5", "05-calendar-after", c.toast, 4);
+          tl.fromTo(toast, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 20.3);
+          const glow = ring("s5", c.heroCell, 5);
+          tl.fromTo(glow, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 20.2);
+          zoom(c.heroCell, 1.12, 20.0, 1.6);
+        }
+
+        // 6. End card.
+        tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 23.0);
+        tl.fromTo("#end img", { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }, 23.15);
+        tl.fromTo("#end h1, #end p, #end .url", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.12, ease: "power2.out" }, 23.3);
+
+        // Captions rise in.
+        ["c1", "c2", "c3", "c4", "c5"].forEach((id) => {
+          const start = parseFloat(document.getElementById(id).dataset.start);
+          tl.fromTo(`#${id} span`, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "power2.out" }, start);
+        });
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = tl;
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>

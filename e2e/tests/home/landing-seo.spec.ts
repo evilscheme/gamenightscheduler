@@ -75,7 +75,7 @@ test.describe('Landing page SEO', () => {
 
   test('shows a product image in the hero', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('img', { name: /colored by who can play/i })).toBeVisible({
+    await expect(page.getByRole('img', { name: /best suggested date/i })).toBeVisible({
       timeout: TEST_TIMEOUTS.LONG,
     });
   });

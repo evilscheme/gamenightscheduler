@@ -100,18 +100,19 @@ function HeroSection() {
 }
 
 /**
- * The product shot beside the headline (below it on phones). A single month,
- * cropped from the availability screenshot, so it stays readable at phone width.
+ * The product shot beside the headline (below it on phones). The left column of
+ * the scheduling screenshot (confirmed sessions and the top suggested night),
+ * cropped so it stays readable at phone width.
  * This is the slot a short demo video can take over later.
  */
 function HeroMedia() {
   return (
     <div className="w-full max-w-md sm:max-w-lg mx-auto">
       <Image
-        src="/screenshots/availability-month.png"
-        alt="One month of a group's game night dates, colored by who can play"
-        width={794}
-        height={606}
+        src="/screenshots/best-nights.png"
+        alt="A group's confirmed game nights and the best suggested date, with who can play"
+        width={1036}
+        height={945}
         sizes="(min-width: 640px) 512px, 100vw"
         className="w-full h-auto rounded-xl border border-border shadow-lg"
         priority

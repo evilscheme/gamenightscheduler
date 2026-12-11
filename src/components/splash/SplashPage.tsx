@@ -59,26 +59,26 @@ function HeroSection() {
   return (
     <div className="relative overflow-hidden bg-linear-to-b from-primary/5 to-background">
       <FloatingDice />
-      <div className="max-w-6xl mx-auto px-4 py-16 sm:py-24 relative z-10 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+      <div className="max-w-6xl mx-auto px-4 pt-8 pb-12 sm:py-24 relative z-10 grid lg:grid-cols-2 gap-8 sm:gap-10 lg:gap-14 items-center">
         <div className="text-center lg:text-left">
           <Image
             src="/logo.png"
             alt="Can We Play?"
             width={120}
             height={120}
-            className="mx-auto lg:mx-0 mb-6"
+            className="size-16 sm:size-30 mx-auto lg:mx-0 mb-3 sm:mb-6"
             priority
           />
-          <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-4">
+          <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-3 sm:mb-4">
             Can We Play?
-            <span className="block mt-3 text-xl sm:text-2xl font-semibold text-primary">
+            <span className="block mt-2 sm:mt-3 text-xl sm:text-2xl font-semibold text-primary">
               Game night scheduler for TTRPG and board game groups
             </span>
           </h1>
           <p className="text-lg sm:text-xl text-muted-foreground mb-4 max-w-lg mx-auto lg:mx-0">
             Track availability. Find the best night. Play more games.
           </p>
-          <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-xl mx-auto lg:mx-0">
+          <p className="text-sm sm:text-base text-muted-foreground mb-6 sm:mb-8 max-w-xl mx-auto lg:mx-0">
             A free scheduler for TTRPG campaigns, board game groups, and any other recurring
             get-together. Set up your game once &mdash; no new poll to send before every session.
           </p>

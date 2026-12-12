@@ -11,6 +11,7 @@ import {
 import { Button, EyebrowLabel } from '@/components/ui';
 import { getSiteUrl } from '@/lib/url';
 import { FloatingDice } from './FloatingDice';
+import { HeroVideo } from './HeroVideo';
 
 // ─── Main component ─────────────────────────────────────────────────────────
 
@@ -59,7 +60,7 @@ function HeroSection() {
   return (
     <div className="relative overflow-hidden bg-linear-to-b from-primary/5 to-background">
       <FloatingDice />
-      <div className="max-w-6xl mx-auto px-4 pt-8 pb-12 sm:py-24 relative z-10 grid lg:grid-cols-2 gap-8 sm:gap-10 lg:gap-14 items-center">
+      <div className="max-w-6xl mx-auto px-4 pt-8 pb-12 sm:py-24 relative z-10 grid lg:grid-cols-[2fr_3fr] gap-8 sm:gap-10 lg:gap-14 items-center">
         <div className="text-center lg:text-left">
           <Image
             src="/logo.png"
@@ -100,23 +101,14 @@ function HeroSection() {
 }
 
 /**
- * The product shot beside the headline (below it on phones). The left column of
- * the scheduling screenshot (confirmed sessions and the top suggested night),
- * cropped so it stays readable at phone width.
- * This is the slot a short demo video can take over later.
+ * The demo video beside the headline (below it on phones): a GM sets up a game,
+ * players mark their nights, and the best one is confirmed. Rebuilt from real
+ * screenshots by marketing/demo-video when the UI changes.
  */
 function HeroMedia() {
   return (
-    <div className="w-full max-w-md sm:max-w-lg mx-auto">
-      <Image
-        src="/screenshots/best-nights.png"
-        alt="A group's confirmed game nights and the best suggested date, with who can play"
-        width={1036}
-        height={945}
-        sizes="(min-width: 640px) 512px, 100vw"
-        className="w-full h-auto rounded-xl border border-border shadow-lg"
-        priority
-      />
+    <div className="w-full max-w-2xl mx-auto">
+      <HeroVideo />
     </div>
   );
 }

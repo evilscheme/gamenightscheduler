@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { safeCallbackUrl } from './url';
+import { safeCallbackUrl, getSiteUrl } from './url';
 
 describe('safeCallbackUrl', () => {
   it('allows simple relative paths', () => {
@@ -43,5 +43,30 @@ describe('safeCallbackUrl', () => {
   it('uses custom fallback when provided', () => {
     expect(safeCallbackUrl(null, '/home')).toBe('/home');
     expect(safeCallbackUrl('//evil.com', '/home')).toBe('/home');
+  });
+});
+
+describe('getSiteUrl', () => {
+  it('returns the configured origin unchanged when it has no trailing slash', () => {
+    expect(getSiteUrl('https://canweplay.games')).toBe('https://canweplay.games');
+  });
+
+  it('strips one or more trailing slashes', () => {
+    expect(getSiteUrl('https://canweplay.games/')).toBe('https://canweplay.games');
+    expect(getSiteUrl('https://canweplay.games///')).toBe('https://canweplay.games');
+  });
+
+  it('trims surrounding whitespace', () => {
+    expect(getSiteUrl('  https://canweplay.games/ \n')).toBe('https://canweplay.games');
+  });
+
+  it('falls back to localhost when unset or empty', () => {
+    expect(getSiteUrl(undefined)).toBe('http://localhost:3000');
+    expect(getSiteUrl('')).toBe('http://localhost:3000');
+    expect(getSiteUrl('/')).toBe('http://localhost:3000');
+  });
+
+  it('never yields a double slash when a path is appended', () => {
+    expect(`${getSiteUrl('https://canweplay.games/')}/help`).toBe('https://canweplay.games/help');
   });
 });

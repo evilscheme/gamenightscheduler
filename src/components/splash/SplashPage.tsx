@@ -9,6 +9,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { Button, EyebrowLabel } from '@/components/ui';
+import { getSiteUrl } from '@/lib/url';
 import { FloatingDice } from './FloatingDice';
 
 // ─── Main component ─────────────────────────────────────────────────────────
@@ -16,6 +17,7 @@ import { FloatingDice } from './FloatingDice';
 export function SplashPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
+      <StructuredData />
       <HeroSection />
       <WhySection />
       <ShowcaseSection />
@@ -25,40 +27,96 @@ export function SplashPage() {
   );
 }
 
+// ─── Structured data ────────────────────────────────────────────────────────
+
+/**
+ * schema.org description of the app for search engines: a free web app.
+ * `<` is escaped so the JSON can never close the surrounding script tag.
+ */
+function StructuredData() {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Can We Play?',
+    url: getSiteUrl(),
+    description:
+      'A free scheduler for TTRPG campaigns, board game groups, and other recurring game nights. Players mark availability, the app ranks the best dates, and confirmed sessions sync to your calendar.',
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  };
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
+    />
+  );
+}
+
 // ─── Hero ───────────────────────────────────────────────────────────────────
 
 function HeroSection() {
   return (
     <div className="relative overflow-hidden bg-linear-to-b from-primary/5 to-background">
       <FloatingDice />
-      <div className="max-w-4xl mx-auto px-4 py-20 sm:py-28 text-center relative z-10">
-        <Image
-          src="/logo.png"
-          alt="Can We Play?"
-          width={120}
-          height={120}
-          className="mx-auto mb-6"
-          priority
-        />
-        <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-4">Can We Play?</h1>
-        <p className="text-lg sm:text-xl text-muted-foreground mb-4 max-w-lg mx-auto">
-          Track availability. Find the best night. Play more games.
-        </p>
-        <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-xl mx-auto">
-          A free scheduler for TTRPG campaigns, board game groups, and any other recurring
-          get-together. Set up your game once &mdash; no new poll to send before every session.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link href="/login">
-            <Button size="lg">Get Started &mdash; It&apos;s Free</Button>
-          </Link>
-          <Link href="#how-it-works">
-            <Button variant="ghost" size="lg">
-              See How It Works
-            </Button>
-          </Link>
+      <div className="max-w-6xl mx-auto px-4 pt-8 pb-12 sm:py-24 relative z-10 grid lg:grid-cols-2 gap-8 sm:gap-10 lg:gap-14 items-center">
+        <div className="text-center lg:text-left">
+          <Image
+            src="/logo.png"
+            alt="Can We Play?"
+            width={120}
+            height={120}
+            className="size-16 sm:size-30 mx-auto lg:mx-0 mb-3 sm:mb-6"
+            priority
+          />
+          <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-3 sm:mb-4">
+            Can We Play?
+            <span className="block mt-2 sm:mt-3 text-xl sm:text-2xl font-semibold text-primary">
+              Game night scheduler for TTRPG and board game groups
+            </span>
+          </h1>
+          <p className="text-lg sm:text-xl text-muted-foreground mb-4 max-w-lg mx-auto lg:mx-0">
+            Track availability. Find the best night. Play more games.
+          </p>
+          <p className="text-sm sm:text-base text-muted-foreground mb-6 sm:mb-8 max-w-xl mx-auto lg:mx-0">
+            A free scheduler for TTRPG campaigns, board game groups, and any other recurring
+            get-together. Set up your game once &mdash; no new poll to send before every session.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            <Link href="/login">
+              <Button size="lg">Get Started &mdash; It&apos;s Free</Button>
+            </Link>
+            <Link href="#how-it-works">
+              <Button variant="ghost" size="lg">
+                See How It Works
+              </Button>
+            </Link>
+          </div>
         </div>
+        <HeroMedia />
       </div>
+    </div>
+  );
+}
+
+/**
+ * The product shot beside the headline (below it on phones). The left column of
+ * the scheduling screenshot (confirmed sessions and the top suggested night),
+ * cropped so it stays readable at phone width.
+ * This is the slot a short demo video can take over later.
+ */
+function HeroMedia() {
+  return (
+    <div className="w-full max-w-md sm:max-w-lg mx-auto">
+      <Image
+        src="/screenshots/best-nights.png"
+        alt="A group's confirmed game nights and the best suggested date, with who can play"
+        width={1036}
+        height={945}
+        sizes="(min-width: 640px) 512px, 100vw"
+        className="w-full h-auto rounded-xl border border-border shadow-lg"
+        priority
+      />
     </div>
   );
 }

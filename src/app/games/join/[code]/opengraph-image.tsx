@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { DAY_LABELS } from '@/lib/constants';
+import { getSiteUrl } from '@/lib/url';
 
 export const runtime = 'edge';
 
@@ -18,7 +19,7 @@ interface GamePreview {
 }
 
 function getBaseUrl() {
-  return process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  return getSiteUrl();
 }
 
 async function getGamePreview(code: string): Promise<GamePreview | null> {

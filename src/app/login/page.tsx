@@ -15,6 +15,8 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const callbackUrl = safeCallbackUrl(searchParams.get('callbackUrl'));
   const authError = getAuthErrorMessage(searchParams.get('error'), searchParams.get('provider'));
+  // Invited players arrive here straight from an invite link, so tell them why.
+  const isInvite = callbackUrl.startsWith('/games/join/');
 
   useEffect(() => {
     // Redirect if user is already authenticated
@@ -36,7 +38,11 @@ function LoginContent() {
           <div className="text-center mb-8">
             <Image src="/logo.png" alt="Can We Play?" width={64} height={64} className="mx-auto" priority />
             <h1 className="text-2xl font-bold text-card-foreground mt-4">Can We Play?</h1>
-            <p className="text-muted-foreground mt-2">Sign in to start scheduling your game nights</p>
+            <p className="text-muted-foreground mt-2">
+              {isInvite
+                ? "You've been invited to a game. Sign in to join it."
+                : 'Sign in to start scheduling your game nights'}
+            </p>
           </div>
 
           {authError && (
@@ -65,6 +71,11 @@ function LoginContent() {
               Continue with Discord
             </button>
           </div>
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            We only get your name, email and profile picture. Other players see your name and
+            picture, never your email.
+          </p>
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
             By signing in, you agree to our{' '}

@@ -12,6 +12,21 @@ test.describe('Authentication', () => {
     await expect(page.getByRole('button', { name: /continue with discord/i })).toBeVisible();
   });
 
+  test('login page says what account data is used', async ({ page }) => {
+    await page.goto('/login');
+
+    await expect(page.getByText(/we only get your name, email and profile picture/i)).toBeVisible();
+    await expect(page.getByText(/never your email/i)).toBeVisible();
+    await expect(page.getByText(/sign in to start scheduling/i)).toBeVisible();
+  });
+
+  test('invited players see why they are signing in', async ({ page }) => {
+    await page.goto('/login?callbackUrl=/games/join/some-invite-code');
+
+    await expect(page.getByText(/you've been invited to a game/i)).toBeVisible();
+    await expect(page.getByText(/sign in to start scheduling/i)).toHaveCount(0);
+  });
+
   test('redirects unauthenticated users from dashboard to login', async ({ page }) => {
     await page.goto('/dashboard');
 

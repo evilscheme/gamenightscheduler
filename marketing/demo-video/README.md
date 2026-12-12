@@ -1,7 +1,8 @@
 # Landing-page demo video
 
-A 26-second muted loop for the hero section: a GM sets up a game, shares the
-invite link, marks availability, picks the top-ranked night and confirms it.
+A 30-second muted loop for the hero section, in dark mode: a GM sets up a game,
+shares the invite link, marks availability (yes, can't, maybe), sees on the group
+calendar which nights work and which don't, picks the top-ranked night and confirms it.
 
 It is built from real screenshots of the app, so it can be remade whenever the
 UI changes:
@@ -36,3 +37,20 @@ Captions, timing and colours live in `index.html`. Preview it with
 
 The stills and renders are not committed; only the final files in
 `public/demo/` are.
+
+## Embedding
+
+`demo.webm` is AV1 and `demo.mp4` is H.264. List the WebM first **with its
+codec string**: a browser that can't decode AV1 (Safari on older Apple
+hardware) then skips it and plays the MP4. Without the `codecs` part, some
+browsers pick the WebM just because they support WebM, and then fail to play it.
+
+```html
+<video autoplay muted loop playsinline preload="metadata" poster="/demo/demo-poster.webp">
+  <source src="/demo/demo.webm" type='video/webm; codecs="av01.0.05M.10"' />
+  <source src="/demo/demo.mp4" type="video/mp4" />
+</video>
+```
+
+If you change the encode's resolution, bit depth or frame rate, update the
+codec string as well (`ffprobe` shows the level).

@@ -53,6 +53,9 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'marketing/demo-video/assets/stills');
 
 type Rect = { x: number; y: number; w: number; h: number };
+type Mark = 'available' | 'unavailable' | 'maybe';
+/** Clicks from "not set" to each status: the cell cycles available → unavailable → maybe. */
+const CLICKS: Record<Mark, number> = { available: 1, unavailable: 2, maybe: 3 };
 type Shot = { file: string; rects: Record<string, Rect> };
 const manifest: {
   generatedAt: string;
@@ -60,7 +63,14 @@ const manifest: {
   scale: number;
   heroDate: string;
   markedDates: string[];
-  maybeDate: string;
+  /** What the GM marks each cleared date as, in order. */
+  marks: Record<string, Mark>;
+  /** Every play-day cell of the hero's month on the group calendar, with its DateState. */
+  groupCells: { date: string; state: string; rect: Rect }[];
+  /** Page background, for panels the composition paints over the app. */
+  pageBackground: string;
+  /** Where each typed prefix of the game name ends, in px from the input's left edge. */
+  typing: { text: string; textLeft: number; ends: number[] };
   shots: Record<string, Shot>;
 } = {
   generatedAt: '',
@@ -68,7 +78,10 @@ const manifest: {
   scale: SCALE,
   heroDate: '',
   markedDates: [],
-  maybeDate: '',
+  marks: {},
+  groupCells: [],
+  pageBackground: '',
+  typing: { text: '', textLeft: 0, ends: [] },
   shots: {},
 };
 
@@ -216,6 +229,10 @@ function stopDevServer(child?: ChildProcess) {
   }
 }
 
+// Next's dev-tools badge (the "N" in the corner) mounts late and re-mounts, so hide it at
+// screenshot time rather than trusting CSS injected on page load.
+const HIDE_DEV_UI = 'nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }';
+
 async function rectOf(loc: Locator, name: string): Promise<Rect> {
   await loc.waitFor({ state: 'visible' });
   const b = await loc.boundingBox();
@@ -233,7 +250,12 @@ async function snap(page: Page, name: string, targets: Record<string, Locator> =
   const rects: Record<string, Rect> = {};
   for (const [key, loc] of Object.entries(targets)) rects[key] = await rectOf(loc, `${name}.${key}`);
   const file = `${name}.png`;
-  await page.screenshot({ path: path.join(OUT_DIR, file), animations: 'disabled', caret: 'hide' });
+  await page.screenshot({
+    path: path.join(OUT_DIR, file),
+    animations: 'disabled',
+    caret: 'hide',
+    style: HIDE_DEV_UI,
+  });
   manifest.shots[name] = { file, rects };
   console.log(`  ✓ ${file}`);
 }
@@ -252,10 +274,13 @@ async function main() {
   await checkSupabase();
   seed();
   const { gameId, heroDate, blanked } = await prepareGame();
-  const maybeDate = blanked[blanked.length - 1];
+  // Mostly yeses, one "can't make it" and one "maybe": the whole loop in five clicks' worth.
+  const marks: Record<string, Mark> = Object.fromEntries(
+    blanked.map((d, i) => [d, i === 2 ? 'unavailable' : i === blanked.length - 1 ? 'maybe' : 'available']),
+  );
   manifest.heroDate = heroDate;
   manifest.markedDates = blanked;
-  manifest.maybeDate = maybeDate;
+  manifest.marks = marks;
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -269,24 +294,16 @@ async function main() {
       baseURL: baseUrl,
       viewport: VIEWPORT,
       deviceScaleFactor: SCALE,
-      colorScheme: 'light',
+      colorScheme: 'dark',
       reducedMotion: 'reduce',
       locale: 'en-US',
       timezoneId: 'America/Los_Angeles',
     });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl });
     await context.addInitScript(() => {
-      // Light mode with the default colour theme, whatever this browser profile last saw.
-      localStorage.setItem('theme', 'light');
+      // Dark mode with the default colour theme, whatever this browser profile last saw.
+      localStorage.setItem('theme', 'dark');
       localStorage.removeItem('color-theme');
-      // Hide Next's dev-only overlay and indicator so they never land in a still.
-      const hide = () => {
-        const s = document.createElement('style');
-        s.textContent = 'nextjs-portal{display:none!important}';
-        document.head.appendChild(s);
-      };
-      if (document.head) hide();
-      else document.addEventListener('DOMContentLoaded', hide);
     });
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
@@ -296,11 +313,15 @@ async function main() {
     await page.getByRole('button', { name: new RegExp(GM_PERSONA) }).click();
     await page.waitForURL(/\/dashboard/);
 
-    // Shot 1: set up a game.
+    // Shot 1: set up a game. Four stills of the name field, so the video can type it the
+    // way a browser does: focus (placeholder still showing), then the first key clears the
+    // placeholder and each character appears in turn.
     step('Shot 1: Create New Game');
     await page.goto('/games/new');
     await page.getByRole('heading', { name: /create new game/i }).waitFor();
     const nameInput = page.getByPlaceholder(/friday night board games/i);
+    const nameHandle = await nameInput.elementHandle();
+    if (!nameHandle) throw new Error('Game name input not found');
     const days = Object.fromEntries(NEW_GAME_DAYS.map((d) => [`day${d}`, page.getByRole('button', { name: d })]));
     const createTargets = {
       name: nameInput,
@@ -308,7 +329,27 @@ async function main() {
       ...days,
     };
     await snap(page, '01-create-before', createTargets);
-    await nameInput.fill(NEW_GAME_NAME);
+    await nameInput.focus();
+    await snap(page, '01-create-focused', { name: nameInput });
+    const placeholder = await nameHandle.evaluate((el) => {
+      const p = el.getAttribute('placeholder') ?? '';
+      el.setAttribute('placeholder', '');
+      return p;
+    });
+    await snap(page, '01-create-blank'); // focused and empty: what's left once typing starts
+    await nameHandle.evaluate((el, p) => el.setAttribute('placeholder', p), placeholder);
+    await nameInput.pressSequentially(NEW_GAME_NAME);
+    manifest.typing = await nameHandle.evaluate((el) => {
+      const input = el as HTMLInputElement;
+      const cs = getComputedStyle(input);
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = cs.font;
+      ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      const text = input.value;
+      const ends = Array.from(text, (_, i) => Math.round(ctx.measureText(text.slice(0, i + 1)).width * 10) / 10);
+      return { text, textLeft: parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), ends };
+    });
+    await snap(page, '01-create-typed', { name: nameInput });
     for (const d of NEW_GAME_DAYS) await page.getByRole('button', { name: d }).click();
     await page.locator('body').click({ position: { x: 5, y: 5 } }); // drop focus ring from the last day
     await snap(page, '01-create-after', createTargets);
@@ -334,9 +375,8 @@ async function main() {
     const cellTargets = Object.fromEntries(blanked.map((d) => [d, cell(d)]));
     await snap(page, '03-availability-before', cellTargets);
     for (const d of blanked) {
-      const clicks = d === maybeDate ? 3 : 1; // unset → available → unavailable → maybe
-      const want = d === maybeDate ? 'maybe' : 'available';
-      for (let i = 0; i < clicks; i++) await cell(d).click();
+      const want = marks[d];
+      for (let i = 0; i < CLICKS[want]; i++) await cell(d).click();
       await page.waitForFunction(
         ([date, status]) => document.querySelector(`button[data-date="${date}"]`)?.getAttribute('data-status') === status,
         [d, want] as const,
@@ -344,33 +384,68 @@ async function main() {
     }
     await page.mouse.move(2, 2); // clear the hover popover
     await page.waitForTimeout(800); // let the saves land before leaving the tab
+    // Marking dates scrolls the page, so line the cells up with the "before" still again;
+    // the video copies each "after" cell onto its "before" spot.
+    await scrollTo(page, cell(blanked[0]), 260);
     await snap(page, '03-availability-after', cellTargets);
+    const beforeCells = manifest.shots['03-availability-before'].rects;
+    const afterCells = manifest.shots['03-availability-after'].rects;
+    for (const d of blanked) {
+      if (JSON.stringify(beforeCells[d]) !== JSON.stringify(afterCells[d])) {
+        console.warn(`  ! ${d} moved between the availability stills; the video maps each cell separately`);
+      }
+    }
 
-    // Shot 4: the best nights, ranked.
+    // Shots 4 and 5: the ranked nights, then confirm the top one. The dialog is captured
+    // over the same scroll position as the ranked list, so opening it isn't a jump cut.
     step('Shot 4: ranked suggestions');
     await page.goto(`/games/${gameId}?tab=schedule`);
     const rows = page.locator('[data-testid="ranked-row"]');
     await rows.first().waitFor();
     await page.getByText(/best nights for the party/i).first().waitFor();
+    manifest.pageBackground = await page.evaluate(() => {
+      const body = getComputedStyle(document.body).backgroundColor;
+      return body === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.documentElement).backgroundColor : body;
+    });
     const topRow = page.locator(`[data-testid="ranked-row"][data-date="${heroDate}"]`);
     if ((await rows.first().getAttribute('data-date')) !== heroDate) {
       console.warn(`  ! the top suggestion isn't the hero night ${heroDate}; check the seed`);
     }
-    await scrollTo(page, page.getByText(/best nights for the party/i).first(), 120);
-    const rowCount = Math.min(await rows.count(), 5);
-    const rowTargets: Record<string, Locator> = { top: topRow };
-    for (let i = 0; i < rowCount; i++) rowTargets[`row${i + 1}`] = rows.nth(i);
     const scheduleBtn = topRow.getByRole('button', { name: /schedule game/i });
-    rowTargets.scheduleButton = scheduleBtn;
-    await snap(page, '04-schedule', rowTargets);
-
-    // Shot 5: confirm it, and the star lands on the calendar.
-    step('Shot 5: confirm the session');
     const heroCell = page.locator(`[data-testid="calendar-cell"][data-date="${heroDate}"]`).first();
+    const sessionsList = page.getByTestId('upcoming-sessions-list');
+
+    // Where the confirmed session will show up: the sessions list and the calendar.
     await scrollTo(page, heroCell, 300);
     const calendarY = await page.evaluate(() => window.scrollY);
-    await snap(page, '05-calendar-before', { heroCell });
-    await scheduleBtn.click();
+    const heroMonth = page.locator(`[data-testid="calendar-month"][data-month="${heroDate.slice(0, 7)}"]`);
+    await snap(page, '05-calendar-before', { heroCell, sessions: sessionsList, month: heroMonth });
+    // The group view: which nights work and which don't, straight from each cell's DateState.
+    manifest.groupCells = await heroMonth.evaluate((month) =>
+      Array.from(month.querySelectorAll<HTMLElement>('[data-testid="calendar-cell"]')).map((el) => {
+        const b = el.getBoundingClientRect();
+        return {
+          date: el.dataset.date ?? '',
+          state: el.dataset.state ?? '',
+          rect: { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) },
+        };
+      }),
+    );
+    const states = new Set(manifest.groupCells.map((c) => c.state));
+    if (!states.has('not-enough')) console.warn("  ! no \"can't happen\" night in the hero month; the video's second beat will be empty");
+    if (!['enough', 'everyone', 'enough-maybe-everyone'].some((st) => states.has(st))) {
+      console.warn('  ! no night that works in the hero month; the video\'s first beat will be empty');
+    }
+
+    // The whole top suggestion, expanded, with its Schedule button in frame.
+    await scrollTo(page, topRow, 140);
+    const rowCount = Math.min(await rows.count(), 5);
+    const rowTargets: Record<string, Locator> = { top: topRow, scheduleButton: scheduleBtn };
+    for (let i = 0; i < rowCount; i++) rowTargets[`row${i + 1}`] = rows.nth(i);
+    await snap(page, '04-schedule', rowTargets);
+
+    step('Shot 5: confirm the session');
+    await scheduleBtn.click(); // already in view, so this doesn't scroll
     const modal = page.locator('[data-testid="session-details-modal"]');
     const submit = page.locator('[data-testid="session-details-submit"]');
     await submit.waitFor();
@@ -379,9 +454,16 @@ async function main() {
     await modal.waitFor({ state: 'hidden' });
     const scheduledToast = page.getByRole('status').filter({ hasText: /scheduled/i });
     await scheduledToast.waitFor();
+    const heroLabel = new Date(`${heroDate}T12:00:00`).toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+    const newSession = sessionsList.locator(':scope > *').filter({ hasText: heroLabel });
+    await newSession.waitFor();
     await page.evaluate((y) => window.scrollTo(0, y), calendarY);
     await page.mouse.move(2, 2);
-    await snap(page, '05-calendar-after', { heroCell, toast: scheduledToast });
+    await snap(page, '05-calendar-after', { heroCell, toast: scheduledToast, sessions: sessionsList, newSession });
 
     manifest.generatedAt = new Date().toISOString();
     const json = JSON.stringify(manifest, null, 2);

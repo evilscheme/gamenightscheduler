@@ -65,3 +65,4 @@ next-env.d.ts
 # demo video: stills and renders are regenerated (npm run demo:stills / demo:render)
 /marketing/demo-video/assets/stills/
 /marketing/demo-video/renders/
+/marketing/demo-video/.hyperframes/

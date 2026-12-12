@@ -20,9 +20,6 @@ test.describe('Landing Page', () => {
     // "How it works" section should be visible
     await expect(page.getByRole('heading', { name: /how it works/i })).toBeVisible();
 
-    // Hero demo video should be present, with its poster frame
-    await expect(page.locator('video[poster="/demo/demo-poster.webp"]')).toBeVisible();
-
     // Product screenshots should be present
     await expect(
       page.getByRole('img', { name: /availability calendar/i })

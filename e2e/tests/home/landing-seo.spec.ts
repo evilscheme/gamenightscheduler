@@ -73,11 +73,11 @@ test.describe('Landing page SEO', () => {
     expect(robots).toMatch(/Sitemap: https?:\/\/[^/\s]+\/sitemap\.xml/);
   });
 
-  test('shows a product image in the hero', async ({ page }) => {
+  test('shows the demo video in the hero', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('img', { name: /best suggested date/i })).toBeVisible({
-      timeout: TEST_TIMEOUTS.LONG,
-    });
+    const video = page.locator('video[aria-label^="Demo:"]');
+    await expect(video).toBeVisible({ timeout: TEST_TIMEOUTS.LONG });
+    await expect(video).toHaveAttribute('poster', '/demo/demo-poster.webp');
   });
 
   test('renders the decorative dice in the browser after hydration', async ({ page }) => {

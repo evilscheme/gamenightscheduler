@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import type { MemberWithRole, MembershipWithUser } from '@/types';
+import { unwrapList } from './unwrap';
 
 export async function fetchGameMembers(supabase: SupabaseClient<Database>, gameId: string) {
   const { data: memberships, error } = await supabase
@@ -43,9 +44,10 @@ export async function fetchMyGamesLite(supabase: SupabaseClient<Database>, userI
     supabase.from('games').select('id, name').eq('gm_id', userId),
   ]);
 
+  // Throws on error: an empty list here reads as "you have no other games".
   const gameMap = new Map<string, string>();
-  gmRes.data?.forEach((g) => gameMap.set(g.id, g.name));
-  memberRes.data?.forEach((m) => {
+  unwrapList(gmRes).forEach((g) => gameMap.set(g.id, g.name));
+  unwrapList(memberRes).forEach((m) => {
     if (m.games) gameMap.set(m.games.id, m.games.name);
   });
 

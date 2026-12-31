@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef, us
 import { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabaseClient, onSupabaseStatus } from '@/lib/supabase/client';
+import { hasStoredSession } from '@/lib/supabase/storedSession';
 import { fetchUserProfile } from '@/lib/data/users';
 import { User } from '@/types';
 import { TIMEOUTS } from '@/lib/constants';
@@ -24,26 +25,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-
-// Check for stored Supabase auth tokens (cookies or localStorage).
-// Used to detect returning users and prevent flash of unauthenticated UI
-// when INITIAL_SESSION fires with null during a token refresh race.
-function hasStoredAuthTokens(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
-    const ref = url.hostname.split('.')[0];
-    const storageKey = `sb-${ref}-auth-token`;
-    // @supabase/ssr stores tokens in cookies
-    if (document.cookie.includes(storageKey)) return true;
-    // @supabase/supabase-js fallback: localStorage
-    if (localStorage.getItem(storageKey)) return true;
-    return false;
-  } catch {
-    return false;
-  }
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SupabaseUser | null>(null);
@@ -183,6 +164,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setSession(session);
 
+      // Reads that ran while the refresh was failing were held back (see
+      // refuseAnonymousFallback in lib/supabase/client.ts) and ended in error.
+      // The session is usable again, so load what is on screen now instead of
+      // leaving it failed until the next refocus. Not awaited: auth-js only
+      // finishes the refresh once its subscribers return.
+      if (event === 'TOKEN_REFRESHED') {
+        void queryClient.refetchQueries({
+          type: 'active',
+          predicate: (query) => query.state.status === 'error',
+        });
+      }
+
       // Only fetch profile when the user actually changes (sign-in, sign-out).
       // Skip on token refreshes and tab resume events — profile data hasn't
       // changed and this avoids unnecessary DB traffic (especially in Safari
@@ -205,10 +198,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // exist, we're likely in a race condition where the token refresh
         // hasn't completed yet. Keep isLoading true — the real session will
         // arrive via a subsequent auth event. When Supabase's refresh truly
-        // fails, it clears the stored tokens, so hasStoredAuthTokens() will
+        // fails, it clears the stored tokens, so hasStoredSession() will
         // return false and we show the splash page immediately.
         // A safety timeout prevents infinite loading if something goes wrong.
-        if (event === 'INITIAL_SESSION' && hasStoredAuthTokens()) {
+        if (event === 'INITIAL_SESSION' && hasStoredSession()) {
           sessionGraceRef.current = setTimeout(() => {
             if (isMounted) {
               sessionGraceRef.current = null;

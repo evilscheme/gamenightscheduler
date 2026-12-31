@@ -11,6 +11,10 @@ export interface GameFormData {
   useCustomStart?: boolean;
   /** Whether the "Custom end date" toggle is enabled */
   useCustomEnd?: boolean;
+  /** Default session start time ("HH:MM"); a cleared time input reports "" */
+  defaultStartTime?: string;
+  /** Default session end time ("HH:MM"); a cleared time input reports "" */
+  defaultEndTime?: string;
 }
 
 export interface ValidationResult {
@@ -55,6 +59,15 @@ export function validateGameForm(data: GameFormData): ValidationResult {
     if (data.campaignEndDate < data.campaignStartDate) {
       errors.push("Campaign end date must be on or after start date");
     }
+  }
+
+  // Validate default session times. Postgres rejects "" as a TIME, so a cleared
+  // field has to be caught here.
+  if (data.defaultStartTime === "") {
+    errors.push("Please enter a default start time");
+  }
+  if (data.defaultEndTime === "") {
+    errors.push("Please enter a default end time");
   }
 
   return {

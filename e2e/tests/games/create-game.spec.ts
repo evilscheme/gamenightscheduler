@@ -81,6 +81,29 @@ test.describe('Game Creation', () => {
     await expect(page).toHaveURL('/games/new');
   });
 
+  test('names a blank default session time, then creates once it is filled in', async ({ page }) => {
+    await loginTestUser(page, {
+      email: `gm-blank-time-${Date.now()}@e2e.local`,
+      name: 'Blank Time GM',
+      is_gm: true,
+    });
+
+    await page.goto('/games/new');
+    await expect(page.getByRole('heading', { name: /create new game/i })).toBeVisible();
+
+    await page.getByPlaceholder(/friday night board games/i).fill('Blank Time Game');
+    await page.getByRole('button', { name: 'Friday' }).click();
+    await page.locator('#default-start-time').fill('');
+    await page.getByRole('button', { name: /create game/i }).click();
+
+    await expect(page.getByText('Please enter a default start time')).toBeVisible();
+    await expect(page).toHaveURL('/games/new');
+
+    await page.locator('#default-start-time').fill('17:30');
+    await page.getByRole('button', { name: /create game/i }).click();
+    await expect(page).toHaveURL(/\/games\/[a-f0-9-]+$/);
+  });
+
   test('can select scheduling window', async ({ page }) => {
     await loginTestUser(page, {
       email: `gm-window-${Date.now()}@e2e.local`,

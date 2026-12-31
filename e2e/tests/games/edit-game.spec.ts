@@ -108,6 +108,32 @@ test.describe('Game Edit Page', () => {
     await expect(page.getByRole('heading', { name: /edit game/i })).toBeVisible();
   });
 
+  test('names a blank default session time instead of saving', async ({ page, request }) => {
+    const gm = await createTestUser(request, {
+      email: `gm-edit-blank-time-${Date.now()}@e2e.local`,
+      name: 'Edit Blank Time GM',
+      is_gm: true,
+    });
+
+    const game = await createTestGame({
+      gm_id: gm.id,
+      name: 'Blank Time Campaign',
+      play_days: [5, 6],
+    });
+
+    await loginTestUser(page, { email: gm.email, name: gm.name, is_gm: true });
+    await page.goto(`/games/${game.id}/edit`);
+    await expect(page.getByRole('heading', { name: /edit game/i })).toBeVisible({
+      timeout: TEST_TIMEOUTS.LONG,
+    });
+
+    await page.locator('#default-end-time').fill('');
+    await page.getByRole('button', { name: /save changes/i }).click();
+
+    await expect(page.getByText('Please enter a default end time')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/games/${game.id}/edit`));
+  });
+
   test('edit page is pre-populated with game data', async ({ page, request }) => {
     const gm = await createTestUser(request, {
       email: `gm-prepop-${Date.now()}@e2e.local`,

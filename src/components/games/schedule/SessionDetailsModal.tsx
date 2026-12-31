@@ -99,6 +99,16 @@ export function SessionDetailsModal({
   if (!date) return null;
 
   const submit = async () => {
+    // A cleared time input reports "", which Postgres rejects as a TIME.
+    if (!start) {
+      setError('Please enter a start time');
+      return;
+    }
+    if (!end) {
+      setError('Please enter an end time');
+      return;
+    }
+
     setBusy(true);
     setError(null);
     const res = await onSubmit({

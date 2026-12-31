@@ -15,6 +15,8 @@ import { TEST_TIMEOUTS } from '../../constants';
  */
 function futureDate(monthsAhead: number, day: number): string {
   const date = new Date();
+  // From the 1st, so a month too short for today's day (Dec 31 + 2) can't roll over.
+  date.setDate(1);
   date.setMonth(date.getMonth() + monthsAhead);
   date.setDate(day);
   const year = date.getFullYear();

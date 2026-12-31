@@ -305,4 +305,44 @@ describe("validateGameForm", () => {
       expect(result.errors).toHaveLength(2);
     });
   });
+
+  describe("default session time validation", () => {
+    const validBase = {
+      name: "Game Night",
+      playDays: [5],
+      defaultStartTime: "18:00",
+      defaultEndTime: "22:00",
+    };
+
+    it("passes when both times are filled in", () => {
+      expect(validateGameForm(validBase)).toEqual({ valid: true, errors: [] });
+    });
+
+    it("fails when the start time is blank", () => {
+      const result = validateGameForm({ ...validBase, defaultStartTime: "" });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(["Please enter a default start time"]);
+    });
+
+    it("fails when the end time is blank", () => {
+      const result = validateGameForm({ ...validBase, defaultEndTime: "" });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(["Please enter a default end time"]);
+    });
+
+    it("reports both blank times at once", () => {
+      const result = validateGameForm({
+        ...validBase,
+        defaultStartTime: "",
+        defaultEndTime: "",
+      });
+      expect(result.valid).toBe(false);
+      expect(result.errors).toHaveLength(2);
+    });
+
+    it("accepts an end time past midnight", () => {
+      const result = validateGameForm({ ...validBase, defaultEndTime: "01:00" });
+      expect(result.valid).toBe(true);
+    });
+  });
 });

@@ -48,6 +48,41 @@ test.describe('Session Location & Notes', () => {
     await expect(scheduledRow).toContainText('Bring printed character sheets and dice.');
   });
 
+  test('names a blank time, then schedules once it is filled in', async ({ page, request }) => {
+    const gm = await createTestUser(request, {
+      email: `gm-sd-blank-time-${Date.now()}@e2e.local`,
+      name: 'Blank Time GM',
+      is_gm: true,
+    });
+    const game = await createTestGame({
+      gm_id: gm.id,
+      name: 'Blank Time Campaign',
+      play_days: [5, 6],
+    });
+    const playDates = getPlayDates([5, 6], 4);
+    await setAvailability(gm.id, game.id, [{ date: playDates[0], is_available: true }]);
+
+    await loginTestUser(page, { email: gm.email, name: gm.name, is_gm: true });
+    await page.goto(`/games/${game.id}`);
+
+    await expect(page.getByRole('button', { name: /schedule/i })).toBeVisible({ timeout: TEST_TIMEOUTS.LONG });
+    await page.getByRole('button', { name: /schedule/i }).click();
+    await expect(page.locator('[data-testid="schedule-tab-content"]')).toBeVisible({ timeout: TEST_TIMEOUTS.LONG });
+
+    await page.getByRole('button', { name: /schedule game/i }).first().click();
+    const modal = page.locator('[data-testid="session-details-modal"]');
+    await expect(modal).toBeVisible();
+
+    await page.locator('#sd-end').fill('');
+    await page.locator('[data-testid="session-details-submit"]').click();
+    await expect(modal.getByText('Please enter an end time')).toBeVisible();
+
+    await page.locator('#sd-end').fill('23:00');
+    await page.locator('[data-testid="session-details-submit"]').click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator('[data-testid="scheduled-row"]').first()).toBeVisible();
+  });
+
   test('GM can edit an existing session location and notes', async ({ page, request }) => {
     const gm = await createTestUser(request, {
       email: `gm-sd-edit-${Date.now()}@e2e.local`,

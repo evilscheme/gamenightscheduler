@@ -104,6 +104,8 @@ export default function EditGamePage() {
       campaignEndDate: state.campaignEndDate || null,
       useCustomStart: state.useCustomStart,
       useCustomEnd: state.useCustomEnd,
+      defaultStartTime: state.defaultStartTime,
+      defaultEndTime: state.defaultEndTime,
     });
     if (!validation.valid) {
       setError(validation.errors[0]);
